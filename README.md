@@ -98,3 +98,8 @@ El selector **Formato de código** detecta Python, JavaScript/JSX, TypeScript/TS
 ## Instalador DMG
 
 Generar el paquete local universal con `scripts/build-dmg.sh --universal`. El instalador se guarda en `dist/EFBY-Git-Desk-dev.dmg`. El flujo firmado/notarizado y los secretos de GitHub están descritos en [DMG y GitHub Actions](docs/12-dmg-y-github-actions.md). Al fusionar un pull request hacia `main` desde una rama del repositorio se genera un DMG universal firmado y notarizado y se publica en Releases con tag de versión, checksum y notas automáticas. Abrir o actualizar un PR no genera el paquete. Trabajar en ramas y PR; no hacer push directo a `main`. Los demás pushes, incluidos tags, no generan DMG. También se conserva la ejecución manual de Release DMG.
+
+**Firma, 12 de diciembre de 2026:** renovación G2 cerrada localmente; la firma
+con G2 en GitHub CI sigue pendiente de migración y verificación. Consultar el
+[estado y checklist de renovación](docs/12-dmg-y-github-actions.md#renovación-g2-cierre-local-y-pendiente-ci--12-de-diciembre-de-2026)
+antes de usar CI para nuevas versiones.

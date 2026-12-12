@@ -4,6 +4,53 @@ Se adopta el flujo de EFBY_POSTMAN: app universal, DMG con enlace a Applications
 automatización por pull requests hacia main. Los secretos usan los mismos nombres. Los archivos de
 EFBY_POSTMAN se consultaron como referencia y no se modificaron.
 
+## Renovación G2: cierre local y pendiente CI — 12 de diciembre de 2026
+
+**Cierre local completo.** Se creó en Apple el Developer ID Application de
+EFBY, se instaló asociado a la clave privada existente y se verificó una firma
+sobre un ejecutable temporal con cadena de confianza, Hardened Runtime y
+timestamp seguro. No se exportó la clave privada.
+
+| Dato | Certificado G2 |
+|---|---|
+| Organización / Team | EFBY SERVICIOS INFORMATICOS LIMITADA / `FYU5QTGXLB` |
+| SHA-1 de selección | `8C008E523E37C2E8A8F175FE61A7132BBC239451` |
+| Serie | `0ADB41540D8D3D7833B5844632738D57` |
+| Emisor | Developer ID Certification Authority, OU `G2` |
+| Vencimiento | 11 de enero de 2028, 20:49:38 UTC; 17:49:38 en Chile |
+
+Se conservaron los certificados anteriores que vencen el 11 de enero y el
+1 de febrero de 2027, sin revocarlos ni eliminarlos. La app Git Desk instalada
+conserva su firma original del certificado de febrero, verificada y sin cambios.
+No se atribuyó el certificado de enero a un consumidor concreto dentro de la
+auditoría; esto no demuestra ausencia de otros usos.
+
+`scripts/build-dmg.sh` prefiere la SHA-1 G2 si la identidad está disponible y no
+se indicó `DEVELOPER_ID_APP`; respeta ese override y otro `APPLE_TEAM_ID`.
+Si G2 no está disponible conserva la selección anterior. Esta preferencia local
+no instala certificados ni cambia la configuración desplegada de un runner.
+
+**CI de GitHub pendiente de migrar y verificar con G2.** El workflow remoto de
+`efby/EFBY-GIT-DESK` conserva sus secretos y la importación de
+`MACOS_CERTIFICATE_P12_BASE64`. GitHub no permite recuperar su valor: no está
+identificada la huella de ese contenedor actual. Las verificaciones históricas
+de CI descritas más abajo no verifican la renovación G2.
+
+Antes de cerrar ese pendiente, en un trabajo controlado autorizado y sin Release:
+
+1. Comprobar que la clave ya aprovisionada en el runner corresponde a la clave
+   pública del G2, sin mostrarla ni exportarla ni recuperar valores de secretos.
+2. Incorporar el certificado público G2 y su cadena, seleccionar la SHA-1 exacta
+   mediante `DEVELOPER_ID_APP` y comprobar la identidad de firma disponible.
+3. Verificar firma, cadena y timestamp del artefacto de prueba y guardar el
+   resultado. No usar la ejecución manual en `main` como prueba: publica Release.
+   Cualquier notarización adicional requiere explicar el artefacto y autorizar
+   su envío a Apple por separado.
+
+En este cierre no hubo compilación de apps, ejecución de CI, nueva notarización,
+commit, push, publicación ni incremento de versiones. Solo se compilaron los
+verificadores y un ejecutable mínimo local para comprobar la firma.
+
 ## Generar el DMG local
 
 ```bash
@@ -26,8 +73,9 @@ scripts/build-dmg.sh --universal --notarize
 
 `--sign` produce `dist/EFBY-Git-Desk-signed.dmg`, sin ticket Apple.
 `--notarize` produce `dist/EFBY-Git-Desk.dmg` únicamente tras la validación final.
-La identidad predeterminada es Developer ID Application de EFBY, Team FYU5QTGXLB.
-Se puede cambiar con `DEVELOPER_ID_APP` y `APPLE_TEAM_ID`.
+La selección predeterminada prefiere el G2 instalado de EFBY, Team FYU5QTGXLB,
+con el fallback anterior descrito en la sección de renovación. Se puede cambiar
+con `DEVELOPER_ID_APP` y `APPLE_TEAM_ID`.
 `NOTARY_PROFILE` usa por defecto `efby-requestlabs-notary`, compartido con POSTMAN.
 `NOTARY_KEYCHAIN` permite un Keychain específico.
 
@@ -57,7 +105,7 @@ Agregar estos cinco Repository secrets, con los valores que usa POSTMAN:
 
 | Nombre | Valor |
 |---|---|
-| `MACOS_CERTIFICATE_P12_BASE64` | Certificado Developer ID Application y su clave exportados a .p12, codificados en Base64 |
+| `MACOS_CERTIFICATE_P12_BASE64` | Contenedor PKCS#12 de la identidad autorizada ya aprovisionada, en Base64; no recuperar ni exportar su clave para esta renovación |
 | `MACOS_CERTIFICATE_PASSWORD` | Contraseña de ese .p12 |
 | `APPLE_ID` | Cuenta Apple Developer autorizada |
 | `APPLE_APP_SPECIFIC_PASSWORD` | Contraseña específica de app vigente de esa cuenta |

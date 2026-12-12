@@ -461,3 +461,15 @@ La suite local registró 105 pruebas en 23 suites (103 aprobadas y 2 optativas
 omitidas), y el bundle ad hoc compiló.
 Tras reiniciar la app se comprobó visualmente el trazado de dos nodos junto
 al nombre en la barra superior.
+
+## Renovación G2 local — 12 de diciembre de 2026
+
+Se cerró la renovación local de Developer ID Application G2: creación en Apple,
+instalación con clave privada existente y firma de ejecutable temporal verificadas
+con confianza y timestamp; certificados anteriores conservados. La app instalada
+mantiene su firma original sin cambios. Se ajustó la selección local para preferir
+G2 cuando está disponible, respetando overrides y el fallback previo.
+
+**CI remoto con G2 pendiente de migrar y verificar.** No hubo builds de apps,
+workflows, nueva notarización, commit, push o publicación en este cierre. Ver
+[estado y checklist de renovación](12-dmg-y-github-actions.md#renovación-g2-cierre-local-y-pendiente-ci--12-de-diciembre-de-2026).

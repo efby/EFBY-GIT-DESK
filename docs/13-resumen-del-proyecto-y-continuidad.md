@@ -7,6 +7,20 @@ sin reconstruir conversaciones. La evidencia de Releases que figura más abajo
 corresponde a su verificación histórica hasta v0.1.2; no se ha comprobado aquí
 el DMG de v0.1.12 en un equipo de destino.
 
+## Firma: cierre local y pendiente CI — 12 de diciembre de 2026
+
+La renovación Developer ID Application G2 de EFBY quedó cerrada en el Mac local:
+certificado creado e instalado con su clave existente, firma temporal y cadena
+con timestamp verificadas, anteriores conservados. La selección local del script
+prefiere G2 cuando está disponible, respetando overrides.
+
+**La firma G2 de GitHub CI sigue pendiente de migrar y verificar.** No se
+actualizaron secretos, ejecutaron workflows ni publicaron versiones en este
+cierre. Metadatos, límites y checklist de CI están en
+[12 — Renovación G2](12-dmg-y-github-actions.md#renovación-g2-cierre-local-y-pendiente-ci--12-de-diciembre-de-2026).
+El resto de este documento conserva el corte funcional y evidencia histórica
+indicados al inicio.
+
 ## Identidad, alcance y fuentes
 
 - Nombre visible: **EFBY Git Desk**. Proyecto, package y módulos: `EfbyGitDesk`.

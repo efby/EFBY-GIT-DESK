@@ -13,6 +13,13 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 identity="${DEVELOPER_ID_APP:-Developer ID Application: EFBY SERVICIOS INFORMATICOS LIMITADA (${APPLE_TEAM_ID:-FYU5QTGXLB})}"
+# Preferir G2 instalado sin reemplazar una identidad indicada explícitamente.
+preferred_identity="8C008E523E37C2E8A8F175FE61A7132BBC239451"
+if [[ -z "${DEVELOPER_ID_APP:-}" && "${APPLE_TEAM_ID:-FYU5QTGXLB}" == FYU5QTGXLB ]] &&
+   security find-identity -v -p codesigning 2>/dev/null |
+     grep -F -- " $preferred_identity " >/dev/null; then
+  identity="$preferred_identity"
+fi
 profile="${NOTARY_PROFILE:-efby-requestlabs-notary}"
 notary_options=(--keychain-profile "$profile")
 if [[ -n "${NOTARY_KEYCHAIN:-}" ]]; then notary_options+=(--keychain "$NOTARY_KEYCHAIN"); fi
