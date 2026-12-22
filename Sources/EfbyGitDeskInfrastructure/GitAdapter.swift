@@ -44,6 +44,9 @@ public actor GitAdapter: GitRepositoryPort {
         let path = try await executablePath()
         let result = try await runner.run(executable: path, arguments: base + safe + arguments,
                                           directory: directory, input: input, environment: env, limit: limit, timeout: timeout)
+        if result.drainTimedOut {
+            throw DeskError("La salida de Git quedó abierta tras finalizar el proceso. Actualiza y verifica el estado antes de repetir la operación.")
+        }
         if result.status != 0 && !allowFailure {
             var text = String(decoding: result.error, as: UTF8.self)
             text = text.replacingOccurrences(of: #"https?://[^/\s@]+@"#, with: "https://[credencial]@", options: .regularExpression)

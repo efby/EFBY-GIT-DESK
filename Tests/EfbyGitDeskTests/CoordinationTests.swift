@@ -33,7 +33,13 @@ struct CoordinationTests {
         let start = ContinuousClock.now
         let result = try await ProcessRunner().run(executable: "/bin/sh", arguments: ["-c", "sleep 2 & exit 0"], directory: NSTemporaryDirectory(), timeout: 5)
         #expect(start.duration(to: .now) < .seconds(2))
-        #expect(result.truncated)
+        #expect(result.truncated && result.drainTimedOut)
+    }
+    @Test func outputLimitIsDistinctFromInheritedPipeTimeout() async throws {
+        let result = try await ProcessRunner().run(executable: "/usr/bin/printf", arguments: ["12345678"],
+                                                   directory: NSTemporaryDirectory(), limit: 4)
+        #expect(result.text == "1234")
+        #expect(result.truncated && !result.drainTimedOut)
     }
     @Test func inheritedPipePreservesBufferedOutputBeforeDrainDeadline() async throws {
         let result = try await ProcessRunner().run(executable: "/bin/sh", arguments: [

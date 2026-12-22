@@ -10,7 +10,7 @@ public struct ProcessRunner: Sendable {
     public func run(executable: String, arguments: [String], directory: String,
                     input: Data? = nil, environment: [String: String] = [:],
                     limit: Int = 16 * 1024 * 1024, timeout: TimeInterval = 90) async throws -> ProcessResult {
-        let job = ProcessJob(executable: executable, arguments: arguments, directory: directory,
+        let job = try ProcessJob(executable: executable, arguments: arguments, directory: directory,
                              input: input, environment: environment, limit: limit, timeout: timeout)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in

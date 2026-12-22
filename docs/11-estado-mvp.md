@@ -470,3 +470,19 @@ Sobre la base de v0.1.32 se reprodujeron el desplazamiento de cambios entre lín
 - T-11 a T-13. `ComparisonRefreshTests` verifica posiciones del parche, cambios en ambos sentidos, normalización Unicode y actualización del repositorio durante el resaltado. Se revisó la vista nativa de una comparación de Python con datos sintéticos.
 - macOS 26.6.2 arm64, Swift 6.3.3 y Git 2.51.0. Pasaron las 166 pruebas de 32 suites, incluidas las dos optativas. La prueba aislada de Keychain requirió repetir la ejecución fuera del entorno restringido. La primera página de 100 commits sobre 100.000 tardó de 0,324 a 0,350 segundos en seis lecturas de depuración. No se midieron caché fría controlada ni latencia de interacción.
 - `scripts/build-app.sh` generó el bundle local con firma ad hoc verificada. Esta evidencia local no acredita la distribución, el uso en Intel ni el ensayo físico de desmontar y volver a montar un volumen.
+
+## Terminal y salida de Git — 22 de diciembre de 2026
+
+Al abrir el PTY justo después de construir un proceso y antes de ejecutarlo,
+la shell heredaba sus canales. La prueba de regresión obtuvo 11 bytes y
+`truncated = true` con límite de 1.024 bytes porque la salida seguía abierta.
+Los descriptores de los tres canales se marcan con `FD_CLOEXEC` antes de que
+pueda arrancar el PTY. Se conservan el drenaje concurrente, el límite de bytes y
+el plazo de espera para descendientes del propio comando.
+
+T-11, T-17 y T-19. La misma prueba con el PTY activo recibió ambas salidas
+completas. Otra prueba distingue un recorte real por tamaño de la espera de fin
+de archivo. Pasaron dos ejecuciones consecutivas de 168 pruebas en 33 suites con
+Keychain y rendimiento habilitados. Se verificó el bundle local y se recorrieron
+los 13 bloques de la comparación de referencia en ambas columnas del visor
+nativo. El resaltado persistió tras tres refrescos por archivo.

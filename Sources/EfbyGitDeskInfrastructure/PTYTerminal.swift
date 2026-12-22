@@ -22,7 +22,9 @@ import EfbyGitDeskDomain
         guard !running else { return }
         let shell = shellOverride ?? ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
         guard ["/bin/zsh", "/bin/bash", "/bin/sh"].contains(shell) else { throw DeskError("Selecciona una shell del sistema compatible.") }
-        let result = efby_pty_start(directory, shell, Int32(columns), Int32(rows), login ? 1 : 0, &master, &child)
+        let result = ChildProcessDescriptors.lock.withLock {
+            efby_pty_start(directory, shell, Int32(columns), Int32(rows), login ? 1 : 0, &master, &child)
+        }
         guard result == 0 else { throw DeskError("No se pudo crear el terminal PTY.") }
         screen.columns = columns
         running = true
