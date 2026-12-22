@@ -536,3 +536,12 @@ El merge `7bc1a88` superó las pruebas remotas. La preparación de la identidad
 falló antes de firmar. Se corrigió la expansión de argumentos en Bash 3.2 y
 se añadió una comprobación de la identidad del equipo importada. Ver [diagnóstico
 y seis pruebas locales del paso de firma](12-dmg-y-github-actions.md#importación-de-identidad-en-macos--22-de-diciembre-de-2026).
+
+### Aislamiento del terminal — 22 de diciembre de 2026
+
+El terminal deja de heredar los canales de procesos de Git al abrirse durante
+una consulta. Si un descendiente del comando mantiene la salida abierta, el
+adaptador advierte de la lectura pendiente y pide verificar el estado. El aviso
+de tamaño queda reservado al recorte por bytes. Dos pases locales de las 168
+pruebas, incluidos Keychain y rendimiento, terminaron correctamente. Se conserva
+el historial de ejecución de Actions en [12](12-dmg-y-github-actions.md).

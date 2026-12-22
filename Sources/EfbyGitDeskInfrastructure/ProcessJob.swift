@@ -15,15 +15,19 @@ final class ProcessJob: @unchecked Sendable {
     private var out = Data()
     private var err = Data()
     private var truncated = false
+    private var drainTimedOut = false
     private let input: Data?
     private let limit: Int
     private let timeout: TimeInterval
-    private let stdout = Pipe()
-    private let stderr = Pipe()
-    private let stdin = Pipe()
+    private let stdout: Pipe
+    private let stderr: Pipe
+    private let stdin: Pipe
 
     init(executable: String, arguments: [String], directory: String, input: Data?,
-         environment: [String: String], limit: Int, timeout: TimeInterval) {
+         environment: [String: String], limit: Int, timeout: TimeInterval) throws {
+        stdout = try ChildProcessDescriptors.isolatedPipe()
+        stderr = try ChildProcessDescriptors.isolatedPipe()
+        stdin = try ChildProcessDescriptors.isolatedPipe()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.currentDirectoryURL = URL(fileURLWithPath: directory)
@@ -54,7 +58,7 @@ final class ProcessJob: @unchecked Sendable {
                     if ready <= 0 {
                         lock.lock()
                         let expired = drainDeadline.map { Date.now >= $0 } ?? false
-                        if expired { truncated = true }
+                        if expired { drainTimedOut = true }
                         lock.unlock()
                         if expired { break }
                         continue
@@ -108,7 +112,8 @@ final class ProcessJob: @unchecked Sendable {
         finished = true
         let wasCancelled = cancelled
         let wasTimedOut = timedOut
-        let result = ProcessResult(status: process.terminationStatus, output: out, error: err, truncated: truncated)
+        let result = ProcessResult(status: process.terminationStatus, output: out, error: err,
+                                   truncated: truncated || drainTimedOut, drainTimedOut: drainTimedOut)
         lock.unlock()
         expiry.cancel()
         if wasCancelled { throw CancellationError() }

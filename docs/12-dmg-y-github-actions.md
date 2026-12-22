@@ -225,3 +225,11 @@ Pasaron los seis casos locales en OpenSSL 4.0.3 y LibreSSL 3.3.6. Solo la entrad
 válida llegó a la configuración simulada de notarización. Una contraseña errónea
 o un equipo distinto detuvieron el proceso y se retiró el material temporal en
 todos los casos. La importación real y la publicación se verifican por separado.
+
+El [PR #47](https://github.com/efby/EFBY-GIT-DESK/pull/47) incorporó la
+corrección de firma. El [run 51138579092](https://github.com/efby/EFBY-GIT-DESK/actions/runs/51138579092)
+quedó sin equipo asignado en el primer intento. En el segundo, la prueba de
+orden de selección de dos commits informó un límite de 16 MB y se detuvo el
+flujo antes de la importación. Se reprodujo localmente una causa de ese mensaje
+con un PTY concurrente y 11 bytes de salida. Ver [validación del aislamiento de
+canales](11-estado-mvp.md#terminal-y-salida-de-git--22-de-diciembre-de-2026).
