@@ -529,3 +529,10 @@ Para continuar: revisar este corte, consultar Git/PR/Actions reales, elegir hist
 pequeña y actualizar comportamiento/evidencia/pendientes. Ejecutar pruebas pertinentes,
 no sustituir evidencia histórica ni escribir secretos. Conservar originales sincronizados,
 repositorios y recuperación. Dejar PR concreto para revisión; el merge activa distribución.
+
+### Seguimiento del PR #46 — 22 de diciembre de 2026
+
+El merge `7bc1a88` superó las pruebas remotas. La preparación de la identidad
+falló antes de firmar. Se corrigió la expansión de argumentos en Bash 3.2 y
+se añadió una comprobación de la identidad del equipo importada. Ver [diagnóstico
+y seis pruebas locales del paso de firma](12-dmg-y-github-actions.md#importación-de-identidad-en-macos--22-de-diciembre-de-2026).

@@ -62,15 +62,23 @@ jobs:
           security create-keychain -p "$signing_password" "$signing_keychain"
           security set-keychain-settings -lut 21600 "$signing_keychain"
           security unlock-keychain -p "$signing_password" "$signing_keychain"
-          # Keychain-exported PKCS#12 files may use RC2. OpenSSL 3 needs its
-          # legacy provider to read that existing container (no TLS changes).
-          pkcs12_options=()
-          if [[ "$(openssl version)" == OpenSSL\ 3.* ]]; then pkcs12_options=(-legacy); fi
-          # security import needs a regular, complete file rather than /dev/stdin.
-          # Private material is confined to a 0700 directory and 0600 files.
-          # Decryption passwords remain in the environment, never in arguments.
-          openssl pkcs12 "${pkcs12_options[@]}" -in "$certificate_dir/certificate.p12" -passin env:MACOS_CERTIFICATE_PASSWORD -nodes -out "$certificate_dir/identity.pem"
+          # Bash 3.2 with nounset rejects an empty array. Start with required arguments.
+          pkcs12_args=(-in "$certificate_dir/certificate.p12" -passin env:MACOS_CERTIFICATE_PASSWORD -out "$certificate_dir/identity.pem")
+          # Detect support for Keychain's legacy PKCS#12 format without pinning
+          # an OpenSSL major version. LibreSSL uses its built-in reader.
+          if openssl pkcs12 -help 2>&1 | grep -E '^[[:space:]]*-legacy[[:space:]]' >/dev/null; then
+            pkcs12_args+=(-legacy -noenc)
+          else
+            pkcs12_args+=(-nodes)
+          fi
+          # Decrypted material stays in the protected directory until security imports it.
+          openssl pkcs12 "${pkcs12_args[@]}"
+          test -s "$certificate_dir/identity.pem"
           security import "$certificate_dir/identity.pem" -f pemseq -t agg -k "$signing_keychain" -T /usr/bin/codesign
+          if ! security find-identity -v -p codesigning "$signing_keychain" | grep -F "Developer ID Application:" | grep -F -- "($APPLE_TEAM_ID)" >/dev/null; then
+            echo "No se importó una identidad Developer ID válida para el equipo configurado." >&2
+            exit 1
+          fi
           rm -rf "$certificate_dir"
           trap - EXIT
           security set-key-partition-list -S apple-tool:,apple: -k "$signing_password" "$signing_keychain" >/dev/null

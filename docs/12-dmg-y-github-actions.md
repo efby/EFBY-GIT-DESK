@@ -202,3 +202,26 @@ la publicación v0.1.2 con DMG de 3,43 MB y checksum. SHA-256 del asset DMG info
 por GitHub: `2ea305d849bab1c021f2e4f18f908122d2d8bbca4febc7b6cbf659176479593c`.
 El trabajo de generación tardó 2m 50s y publicación 9s. Estos apartados son
 evidencia fechada, no un monitor vivo de versiones posteriores.
+
+## Importación de identidad en macOS — 22 de diciembre de 2026
+
+Tras el [PR #46](https://github.com/efby/EFBY-GIT-DESK/pull/46), las pruebas del
+[run 51135037077](https://github.com/efby/EFBY-GIT-DESK/actions/runs/51135037077)
+pasaron. Bash informó `pkcs12_options[@]: unbound variable` al preparar la
+identidad. La generación del DMG se detuvo al no encontrar el certificado. La
+publicación se omitió y la versión candidata quedó disponible para el siguiente merge.
+
+El paso de importación inicializa la lista con los argumentos obligatorios para
+evitar expandir un arreglo vacío con Bash 3.2 y `nounset`. Detecta la opción
+[`-legacy` de OpenSSL](https://docs.openssl.org/4.0/man1/openssl-pkcs12/)
+por capacidad. LibreSSL utiliza su lector integrado. El paso comprueba el archivo
+temporal y una identidad Developer ID válida del equipo configurado antes de
+registrar el perfil de notarización. Se mantienen la contraseña por entorno,
+el directorio privado y la limpieza al salir.
+
+Se extrajo el paso completo del YAML y se ejecutó con Bash 3.2 en un directorio
+temporal con un certificado desechable y sustitutos de `security` y `xcrun`.
+Pasaron los seis casos locales en OpenSSL 4.0.3 y LibreSSL 3.3.6. Solo la entrada
+válida llegó a la configuración simulada de notarización. Una contraseña errónea
+o un equipo distinto detuvieron el proceso y se retiró el material temporal en
+todos los casos. La importación real y la publicación se verifican por separado.
