@@ -70,17 +70,25 @@ public actor GitAdapter: GitRepositoryPort {
         let partial = try await run(["config", "--get", "extensions.partialClone"], directory: root, allowFailure: true).status == 0
         let superproject = try await run(["rev-parse", "--show-superproject-working-tree"], directory: root).text.trimmingCharacters(in: .whitespacesAndNewlines)
         let reason = shallow ? "Clon shallow: historial incompleto; solo inspección." : (partial ? "Clon parcial: no se descargarán objetos implícitamente; solo inspección." : (!superproject.isEmpty ? "Submódulo: solo inspección en este MVP." : nil))
+        let canonicalCommon = URL(fileURLWithPath: common).resolvingSymlinksInPath().path
         return Repository(path: URL(fileURLWithPath: root).resolvingSymlinksInPath().path,
                           gitDirectory: URL(fileURLWithPath: git).resolvingSymlinksInPath().path,
-                          commonDirectory: URL(fileURLWithPath: common).resolvingSymlinksInPath().path,
-                          name: URL(fileURLWithPath: root).lastPathComponent, inspectionReason: reason, identity: try directoryIdentity(common))
+                          commonDirectory: canonicalCommon,
+                          name: URL(fileURLWithPath: root).lastPathComponent, inspectionReason: reason,
+                          identity: try directoryIdentity(canonicalCommon).current)
     }
-    private func directoryIdentity(_ path: String) throws -> String {
-        let attributes = try FileManager.default.attributesOfItem(atPath: path)
-        guard let device = attributes[.systemNumber] as? NSNumber, let inode = attributes[.systemFileNumber] as? NSNumber else {
+    public func directoryIdentity(_ path: String) throws -> GitDirectoryIdentity {
+        let url = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+        var info = stat()
+        guard url.path == path else { throw RepositoryIdentityChangedError() }
+        guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else {
             throw DeskError("No se pudo verificar la identidad del directorio Git.")
         }
-        return "\(device.uint64Value):\(inode.uint64Value)"
+        let values = try url.resourceValues(forKeys: [.volumeUUIDStringKey, .volumeSupportsPersistentIDsKey])
+        let volume = values.volumeSupportsPersistentIDs == false ? nil : values.volumeUUIDString.flatMap(UUID.init(uuidString:))
+        return GitDirectoryIdentity(volume: volume, device: UInt64(bitPattern: Int64(info.st_dev)),
+                                    inode: info.st_ino, birthSeconds: info.st_birthtimespec.tv_sec,
+                                    birthNanoseconds: info.st_birthtimespec.tv_nsec)
     }
     public func snapshot(_ repository: Repository) async throws -> RepositorySnapshot {
         if !repository.trusted || repository.inspectionReason != nil || repository.linkedWorktree {
@@ -89,7 +97,7 @@ public actor GitAdapter: GitRepositoryPort {
             return RepositorySnapshot(head: head.status == 0 ? head.text.trimmingCharacters(in: .whitespacesAndNewlines) : "",
                                       branch: branch.text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        guard repository.identity != nil, try directoryIdentity(repository.commonDirectory) == repository.identity else {
+        guard repository.identity != nil, try directoryIdentity(repository.commonDirectory).current == repository.identity else {
             throw RepositoryIdentityChangedError()
         }
         let result = try await run(["status", "--porcelain=v2", "-z", "--branch"], directory: repository.path, trusted: true)

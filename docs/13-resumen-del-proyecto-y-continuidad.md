@@ -7,6 +7,12 @@ sin reconstruir conversaciones. La evidencia de Releases que figura más abajo
 corresponde a su verificación histórica hasta v0.1.2; no se ha comprobado aquí
 el DMG de v0.1.12 en un equipo de destino.
 
+## Actualización del 22 de diciembre de 2026
+
+La confianza usa el UUID del volumen, el inodo y la creación del directorio Git cuando están disponibles. Los registros antiguos ambiguos se revisan juntos en **Revisar confianza anterior**. La revisión conserva las exclusiones y rechaza una sustitución posterior a la selección. Ver [manual](09-operacion-distribucion-y-manual.md) y [evidencia local](11-estado-mvp.md) con 166 pruebas aprobadas en 32 suites. Quedan fuera de esa prueba la instalación en otro Mac y el cambio físico de montaje.
+
+La comparación conserva las posiciones del contexto de Git y realinea el contenido dentro de cada bloque de edición. El número de bloques se muestra en **Modificaciones**. Las diferencias de bytes entre formas Unicode equivalentes también se señalan. El resaltado se valida contra el repositorio, el archivo, el contexto, el lenguaje y las filas del documento. Un refresco del historial por sí solo ya no lo descarta.
+
 ## Identidad, alcance y fuentes
 
 - Nombre visible: **EFBY Git Desk**. Proyecto, package y módulos: `EfbyGitDesk`.

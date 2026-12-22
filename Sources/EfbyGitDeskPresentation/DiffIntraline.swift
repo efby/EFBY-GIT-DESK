@@ -17,10 +17,14 @@ public enum DiffIntraline {
             if before.isEmpty { return DiffInlineRow(after: fullRange(after)) }
             if after.isEmpty { return DiffInlineRow(before: fullRange(before)) }
             let a = Array(before), b = Array(after)
+            func sameBytes(_ lhs: Character, _ rhs: Character) -> Bool {
+                if lhs.isASCII && rhs.isASCII { return lhs == rhs }
+                return String(lhs).utf8.elementsEqual(String(rhs).utf8)
+            }
             var prefix = 0
-            while prefix < min(a.count, b.count) && a[prefix] == b[prefix] { prefix += 1 }
+            while prefix < min(a.count, b.count) && sameBytes(a[prefix], b[prefix]) { prefix += 1 }
             var endA = a.count, endB = b.count
-            while endA > prefix && endB > prefix && a[endA - 1] == b[endB - 1] { endA -= 1; endB -= 1 }
+            while endA > prefix && endB > prefix && sameBytes(a[endA - 1], b[endB - 1]) { endA -= 1; endB -= 1 }
             let startA = a[..<prefix].reduce(0) { $0 + String($1).utf16.count }
             let startB = b[..<prefix].reduce(0) { $0 + String($1).utf16.count }
             let left = Array(a[prefix..<endA]), right = Array(b[prefix..<endB])
@@ -32,7 +36,7 @@ public enum DiffIntraline {
             budget -= cost
             var removed = Array(repeating: false, count: left.count)
             var added = Array(repeating: false, count: right.count)
-            for change in right.difference(from: left) {
+            for change in right.difference(from: left, by: sameBytes) {
                 switch change {
                 case .remove(let offset, _, _): removed[offset] = true
                 case .insert(let offset, _, _): added[offset] = true

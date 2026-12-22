@@ -79,6 +79,18 @@ struct RepositorySidebar: View {
                 }
                 .disabled(model.busy || model.repositories.isEmpty)
                 .help("Obtiene cambios de todos los remotos de los repositorios confiables. Muestra cuáles se omitieron o fallaron.")
+                if !model.volumeReviews.isEmpty {
+                    Button {
+                        trustSelection = BulkTrustSelection(repositories: model.volumeReviews.sorted {
+                            $0.path.localizedStandardCompare($1.path) == .orderedAscending
+                        })
+                    } label: {
+                        Label("Revisar confianza anterior (\(model.volumeReviews.count))", systemImage: "externaldrive.badge.questionmark")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .disabled(model.busy)
+                    .help("Revisar solo los proyectos antes confiables cuyo número de disco cambió.")
+                }
                 Button {
                     trustSelection = BulkTrustSelection(repositories: untrusted.sorted {
                         $0.path.localizedStandardCompare($1.path) == .orderedAscending

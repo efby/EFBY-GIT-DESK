@@ -3,6 +3,7 @@ import EfbyGitDeskDomain
 
 public protocol RegistryPort: Sendable {
     func repositories() async throws -> [Repository]
+    func upgradeIdentities(_ observations: [Repository: GitDirectoryIdentity]) async throws
     func save(_ repository: Repository) async throws
     func remove(id: String) async throws
     func removeRepositories(ids: [String]) async throws

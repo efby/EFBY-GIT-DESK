@@ -99,6 +99,7 @@ private struct AllFilesFailureStub: GitRepositoryPort {
     func executablePath() async throws -> String { throw DeskError("Sin usar") }
     func configureExecutable(path: String?) async throws { throw DeskError("Sin usar") }
     func version() async throws -> String { throw DeskError("Sin usar") }
+    func directoryIdentity(_ path: String) async throws -> GitDirectoryIdentity { throw DeskError("Sin usar") }
     func discover(path: String) async throws -> Repository { throw DeskError("Sin usar") }
     func snapshot(_ repository: Repository) async throws -> RepositorySnapshot { throw DeskError("Sin usar") }
     func branches(_ repository: Repository) async throws -> [Branch] { throw DeskError("Sin usar") }

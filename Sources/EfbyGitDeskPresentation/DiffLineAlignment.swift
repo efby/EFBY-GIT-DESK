@@ -4,11 +4,15 @@ import EfbyGitDeskDomain
 /// Content anchors preserve order when code shifts or gains nesting.
 enum DiffLineAlignment {
     static func make(_ left: [String], _ right: [String]) throws -> [DiffRow] {
+        var work = 2_000_000
+        return try make(left, right, work: &work)
+    }
+
+    static func make(_ left: [String], _ right: [String], work: inout Int) throws -> [DiffRow] {
         let leftContent = left.map(alignmentKey)
         let rightContent = right.map(alignmentKey)
         var matches: [(Int, Int)] = []
         var pending = [(0..<left.count, 0..<right.count)]
-        var work = 2_000_000
         while let (originalA, originalB) = pending.popLast() {
             var a = originalA, b = originalB
             while !a.isEmpty && !b.isEmpty && leftContent[a.lowerBound] == rightContent[b.lowerBound] {

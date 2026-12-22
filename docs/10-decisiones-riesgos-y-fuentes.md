@@ -63,6 +63,10 @@ Cada ADR contiene contexto, decisión de diseño y consecuencias. Estado «propu
 
 **Contexto:** hooks, filtros, helpers y configuración pueden ejecutar herramientas. **Propuesta:** inspección segura de objetos antes de confiar; clone sin checkout y revisión antes de materializar archivos. **Consecuencia:** estado/terminal/red ordinarios requieren confianza; transportar objetos desde una fuente autorizada es un permiso separado. No prometer que un repositorio confiable deje de poder ejecutar sus herramientas.
 
+### ADR-011 — Identidad persistente al volver a montar un volumen
+
+Decisión del 22 de diciembre de 2026. El número de dispositivo de un montaje puede variar. Guardar el [UUID persistente del volumen](https://developer.apple.com/documentation/foundation/urlresourcekey/volumeuuidstringkey) cuando el sistema lo ofrece y [admite identificadores persistentes](https://developer.apple.com/documentation/foundation/urlresourcekey/volumesupportspersistentidskey), junto con inodo y creación de la carpeta Git. Una coincidencia de inodo entre dispositivos distintos requiere confirmación al migrar los registros antiguos. Ver [política de migración](06-seguridad-y-credenciales.md#4-repositorios-scripts-y-operaciones).
+
 ## 3. Decisiones abiertas sin bloquear esta documentación
 
 | ID | Pendiente | Propuesta actual / momento |
