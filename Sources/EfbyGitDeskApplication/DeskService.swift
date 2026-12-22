@@ -11,10 +11,30 @@ public actor DeskService {
     public init(git: any GitRepositoryPort, registry: any RegistryPort, cloud: any HostingProviderPort, discovery: (any FolderDiscoveryPort)? = nil) {
         self.git = git; self.registry = registry; self.cloud = cloud; self.discovery = discovery
     }
+    /// Migrate only legacy catalog records, without running Git, opening tabs or
+    /// granting trust. Unavailable volumes can be verified when next opened.
+    public func upgradeLegacyIdentities() async throws {
+        var observations: [Repository: GitDirectoryIdentity] = [:]
+        for saved in try await registry.repositories() where GitDirectoryIdentity.legacyInode(saved.identity) != nil {
+            try Task.checkCancellation()
+            guard saved.gitDirectory == saved.commonDirectory,
+                  saved.commonDirectory == saved.path + "/.git",
+                  let observed = try? await git.directoryIdentity(saved.commonDirectory) else { continue }
+            observations[saved] = observed
+        }
+        try Task.checkCancellation()
+        try await registry.upgradeIdentities(observations)
+    }
+
     public func open(path: String) async throws -> Repository {
         var result = try await git.discover(path: path)
         let saved = try await registry.repositories().first(where: { $0.path == result.path })
-        if let saved {
+        if var saved {
+            if GitDirectoryIdentity.legacyInode(saved.identity) != nil {
+                let observed = try await git.directoryIdentity(result.commonDirectory)
+                guard observed.current == result.identity else { throw RepositoryIdentityChangedError() }
+                saved = saved.upgradingIdentity(observed)
+            }
             result = Self.mergeRegistration(saved: saved, discovered: result)
         }
         result = Self.applyDefaultTrust(result, prior: saved)
@@ -48,6 +68,7 @@ public actor DeskService {
         switch (saved.identity, discovered.identity) {
         case let (savedID?, discoveredID?) where savedID == discoveredID:
             result.trusted = saved.trusted
+            result.needsVolumeReview = saved.needsVolumeReview
         case (nil, .some) where saved.trusted:
             result.trusted = true
         case (nil, .some):
@@ -174,7 +195,7 @@ public actor DeskService {
             throw DeskError("La identidad del repositorio cambió. Vuelve a abrirlo antes de confiar.")
         }
         try Task.checkCancellation()
-        var result = repository; result.trusted = true
+        var result = repository; result.trusted = true; result.needsVolumeReview = nil
         try await registry.save(result)
         if result.pendingCheckout {
             await gate.acquire(result.commonDirectory)
@@ -195,6 +216,11 @@ public actor DeskService {
             .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         return await runBulk(.trusted, repositories: repositories, profile: nil, progress: progress)
     }
+    public func trustReviewed(_ reviewed: [Repository],
+                              progress: (@Sendable (BulkRepositoryProgressEvent) async -> Void)? = nil) async -> BulkRepositoryReport {
+        await runBulk(.trusted, repositories: reviewed, profile: nil, progress: progress)
+    }
+
     public func fetchAll(profile: ConnectionProfile?,
                          progress: (@Sendable (BulkRepositoryProgressEvent) async -> Void)? = nil) async throws -> BulkRepositoryReport {
         let repositories = try await registry.repositories()
@@ -253,6 +279,11 @@ public actor DeskService {
         if let progress { await progress(.started(repository: repository, remote: nil)) }
         let entry: BulkRepositoryReport.Entry
         do {
+            let saved = try await registry.repositories().first { $0.id == repository.id }
+            guard saved?.identity == repository.identity, saved?.gitDirectory == repository.gitDirectory,
+                  saved?.commonDirectory == repository.commonDirectory, saved?.pendingCheckout == repository.pendingCheckout else {
+                throw DeskError("El registro cambió desde la revisión. Vuelve a revisar la lista.")
+            }
             let refreshed = try await open(path: repository.path)
             if refreshed.inspectionReason != nil || refreshed.linkedWorktree {
                 entry = .init(repository: repository, result: .skipped, detail: "Solo admite inspección en este MVP.")

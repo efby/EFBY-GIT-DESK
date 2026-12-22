@@ -14,7 +14,7 @@ Un **perfil de conexión** describe transporte y/o acceso API. **Heredado** sign
 
 | Modelo | Campos principales | Invariantes |
 |---|---|---|
-| RepositoryRegistration | id, canonicalPath, gitDir, commonGitDir, displayName, groupId?, favorite, lastOpenedAt, trustState | Ruta validada por servicio; quitar registro no elimina archivos; confianza explícita |
+| RepositoryRegistration | id, canonicalPath, gitDir, commonGitDir, displayName, groupId?, favorite, lastOpenedAt, trustState, identity?, needsVolumeReview? | Ruta validada por servicio; quitar registro no elimina archivos; confianza explícita |
 | LocalRepositorySnapshot | repositoryId, generation, headOid?, symbolicHead?, state, upstream?, ahead?, behind?, capturedAt | Estado remoto incluye instante de última consulta; contador desconocido no es cero |
 | Remote | name, fetchUrlSanitized, pushUrlSanitized, provider?, profileId? | Fetch y push pueden apuntar a destinos diferentes |
 | Branch | fullRef, displayName, oid, local/remote, upstream?, checkedOutWorktree? | Nombre validado con Git; no borrar rama en uso |
@@ -31,11 +31,11 @@ Un **perfil de conexión** describe transporte y/o acceso API. **Heredado** sign
 
 | Puerto | Operaciones | Observaciones |
 |---|---|---|
-| GitRepositoryPort | discover, readSnapshot, listBranches, historyPage, listChanges, fileDiff | Resultados estructurados; no texto de terminal para reglas de negocio |
+| GitRepositoryPort | directoryIdentity, discover, readSnapshot, listBranches, historyPage, listChanges, fileDiff | Resultados estructurados; no texto de terminal para reglas de negocio |
 | GitClonePort | clone | Fuente/destino validados; reserva de carpeta, transferencia sin checkout inicial y progreso |
 | GitMutationPort | stage, unstage, commit, checkout, create/deleteBranch, fetch, fastForward, push, amendMessage | Operaciones v1 enumeradas; no argumento shell libre |
 | HostingProviderPort | connectionCapabilities, listWorkspaces, listRepositories, resolveCloneUrl | Proveedor soportado y permisos explícitos; cursores opacos |
-| RepositoryRegistryPort | get, findByPath, save, remove, list, setFavorite, assignGroup | Transacciones de metadatos locales |
+| RepositoryRegistryPort | upgradeIdentities, get, findByPath, save, remove, list, setFavorite, assignGroup | Transacciones de metadatos locales |
 | SecretStorePort | put, use, delete, availability | No `getSecret` expuesto a vistas; uso dentro de adaptadores de autenticación |
 | TerminalPort | create, write, resize, close, subscribeOutput | Flujo separado de operaciones Git y logs |
 | OperationCoordinatorPort | acquire, release, progress, reconcile | Canonical commonGitDir, cancelación y generaciones |

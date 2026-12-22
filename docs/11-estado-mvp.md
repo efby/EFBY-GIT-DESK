@@ -461,3 +461,12 @@ La suite local registró 105 pruebas en 23 suites (103 aprobadas y 2 optativas
 omitidas), y el bundle ad hoc compiló.
 Tras reiniciar la app se comprobó visualmente el trazado de dos nodos junto
 al nombre en la barra superior.
+
+## Confianza y comparación de commits — 22 de diciembre de 2026
+
+Sobre la base de v0.1.32 se reprodujeron el desplazamiento de cambios entre líneas repetidas y la pérdida del color de sintaxis al refrescar. La comparación de dos archivos se contrastó con los rangos de Git y con ambos documentos reconstruidos byte a byte. En el primero se recuperaron los 10 bloques de Git en lugar de los 9 que calculaba el visor. Se ensayó la migración dos veces en una copia en memoria del catálogo, conservando permisos restringidos, grupos y favoritos. Los datos originales se consultaron en modo de lectura.
+
+- T-01, T-19 y T-23. `StableIdentityTests` cubre renumeración simulada, cambio de volumen, sustitución de carpeta, inodo reutilizado, revocación concurrente y confirmación conjunta.
+- T-11 a T-13. `ComparisonRefreshTests` verifica posiciones del parche, cambios en ambos sentidos, normalización Unicode y actualización del repositorio durante el resaltado. Se revisó la vista nativa de una comparación de Python con datos sintéticos.
+- macOS 26.6.2 arm64, Swift 6.3.3 y Git 2.51.0. Pasaron las 166 pruebas de 32 suites, incluidas las dos optativas. La prueba aislada de Keychain requirió repetir la ejecución fuera del entorno restringido. La primera página de 100 commits sobre 100.000 tardó de 0,324 a 0,350 segundos en seis lecturas de depuración. No se midieron caché fría controlada ni latencia de interacción.
+- `scripts/build-app.sh` generó el bundle local con firma ad hoc verificada. Esta evidencia local no acredita la distribución, el uso en Intel ni el ensayo físico de desmontar y volver a montar un volumen.

@@ -16,6 +16,7 @@ public protocol GitRepositoryPort: Sendable {
     func executablePath() async throws -> String
     func configureExecutable(path: String?) async throws
     func version() async throws -> String
+    func directoryIdentity(_ path: String) async throws -> GitDirectoryIdentity
     func discover(path: String) async throws -> Repository
     func snapshot(_ repository: Repository) async throws -> RepositorySnapshot
     func branches(_ repository: Repository) async throws -> [Branch]

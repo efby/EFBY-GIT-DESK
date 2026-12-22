@@ -7,7 +7,8 @@ struct DiffChangesSection: View {
     @Binding var jump: DiffJumpTarget?
     var body: some View {
         HStack(spacing: 12) {
-            Label("Modificaciones", systemImage: "map").font(.caption.bold())
+            Label("Modificaciones (\(blocks.count))", systemImage: "map").font(.caption.bold())
+                .help("Bloques de cambios en este archivo")
             Label("Eliminado", systemImage: "minus").foregroundStyle(.red)
             Label("Agregado", systemImage: "plus").foregroundStyle(.green)
             Text(statusMessage)

@@ -41,6 +41,17 @@ public actor SQLiteRegistry: RegistryPort {
         try rows("SELECT value FROM repositories").map { try JSONDecoder().decode(Repository.self, from: $0) }
             .sorted { $0.lastOpened > $1.lastOpened }
     }
+    public func upgradeIdentities(_ observations: [Repository: GitDirectoryIdentity]) throws {
+        guard !observations.isEmpty else { return }
+        try transaction {
+            // Match the entire original registration to avoid undoing a concurrent revocation.
+            for saved in try repositories() {
+                guard let observed = observations[saved] else { continue }
+                let upgraded = saved.upgradingIdentity(observed)
+                if upgraded != saved { try save(upgraded) }
+            }
+        }
+    }
     public func save(_ repository: Repository) throws {
         try write("INSERT OR REPLACE INTO repositories VALUES(?,?)", values: [Data(repository.id.utf8), try JSONEncoder().encode(repository)])
     }

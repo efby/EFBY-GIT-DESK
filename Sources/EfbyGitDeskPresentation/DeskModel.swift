@@ -171,13 +171,16 @@ private struct ReviewedSymbols {
         scheduleCallResolution()
         highlightQuery?.cancel()
         guard let file = openedFile(), diffAligned else { return }
-        let rows = diffRows; let language = syntaxLanguage; let version = generation; let currentContext = context
+        // Repository refreshes may run while an unchanged document is being colored.
+        // Only the document, its language and its owner invalidate this work.
+        let rows = diffRows; let language = syntaxLanguage
+        let repositoryID = selectedID; let currentContext = context
         let oldName = file.oldPath.flatMap { String(data: $0, encoding: .utf8) } ?? file.name
         let before = language == .automatic ? CodeLanguage.detect(path: oldName) : language
         let after = language == .automatic ? CodeLanguage.detect(path: file.name) : language
         highlightQuery = Task {
             let syntax = await Task.detached { CodeHighlighter.highlight(rows: rows, before: before, after: after) }.value
-            guard !Task.isCancelled, generation == version, selectedFile == file.id,
+            guard !Task.isCancelled, selectedID == repositoryID, selectedFile == file.id, diffAligned,
                   syntaxLanguage == language, context == currentContext, diffRows == rows else { return }
             diffSyntax = syntax
         }
@@ -189,6 +192,7 @@ private struct ReviewedSymbols {
     public var activeTerminalCount: Int { terminals.values.flatMap { $0 }.filter { $0.driver.running }.count }
     public func load() async {
         do {
+            try await service.upgradeLegacyIdentities()
             repositories = try await service.registry.repositories()
             folderRoots = try await service.folderRoots()
             profiles = try await service.registry.profiles()
@@ -285,20 +289,19 @@ private struct ReviewedSymbols {
             self.repositories = try await self.service.registry.repositories()
         }
     }
-    public func trustAll(ids: [String]) {
-        guard !ids.isEmpty, !busy else { return }
+    var volumeReviews: [Repository] {
+        repositories.filter { !$0.trusted && $0.needsVolumeReview == true && !$0.pendingCheckout
+            && !$0.linkedWorktree && $0.inspectionReason == nil }
+    }
+    func trustReviewed(_ reviewed: [Repository]) {
+        guard !reviewed.isEmpty, !busy else { return }
         let progress = BulkRepositoryProgress(kind: .trusted)
         trustProgress = progress
         perform("Verificando y confiando en los repositorios seleccionados…") {
-            do {
-                let report = try await self.service.trustAll(ids: ids) { event in await progress.apply(event) }
-                self.repositories = (try? await self.service.registry.repositories()) ?? self.repositories
-                progress.finish(report)
-                self.status = "Confianza: \(report.completed) completados, \(report.skipped) omitidos, \(report.failed) con error."
-            } catch is CancellationError {
-                progress.finish(BulkRepositoryReport(kind: .trusted, entries: progress.entries, cancelled: true))
-                throw CancellationError()
-            } catch { progress.fail(error); throw error }
+            let report = await self.service.trustReviewed(reviewed) { event in await progress.apply(event) }
+            progress.finish(report)
+            self.repositories = try await self.service.registry.repositories()
+            self.status = "Confianza: \(report.completed) completados, \(report.skipped) omitidos, \(report.failed) con error."
         }
     }
     public func fetchAll() {
@@ -512,7 +515,9 @@ private struct ReviewedSymbols {
                     repositories = try await service.registry.repositories()
                     select(reopened.id)
                     if !reopened.trusted {
-                        error = "El directorio Git de \(reopened.name) cambió o su identidad guardada estaba incompleta. Se retiró la confianza anterior y se recargó el historial en modo de inspección. Revisa el repositorio antes de volver a confiar."
+                        error = reopened.needsVolumeReview == true
+                            ? "Cambió el número de disco de \(reopened.name). Usa «Revisar confianza anterior» en el explorador para confirmar los proyectos que reconoces."
+                            : "No se pudo confirmar la identidad del directorio Git de \(reopened.name). Se recargó el historial en modo de inspección. Revisa el repositorio antes de volver a confiar."
                     } else {
                         status = "Se actualizó el registro de \(reopened.name)."
                     }
